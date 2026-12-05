@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireshark – Comprendre et utiliser les filtres</title>
+<style>
+  :root{
+    --navy:#12304a; --blue:#1769aa; --cyan:#e8f4fb; --ink:#243447;
+    --muted:#5c6b7a; --line:#d8e1e8; --paper:#ffffff; --soft:#f4f7fa;
+    --green:#e8f5ed; --orange:#fff4df;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef2f6;color:var(--ink);font:16px/1.6 Arial,Helvetica,sans-serif}
+  .page{max-width:1050px;margin:0 auto;background:var(--paper);min-height:100vh}
+  header{background:linear-gradient(135deg,#12304a,#1769aa);color:white;padding:42px 7% 36px}
+  header .tag{display:inline-block;border:1px solid #ffffff70;border-radius:20px;padding:4px 12px;font-size:.82rem}
+  h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12;margin:18px 0 12px}
+  header p{max-width:760px;margin:0;color:#eaf4fb;font-size:1.08rem}
+  main{padding:30px 7% 55px}
+  h2{color:var(--navy);font-size:1.55rem;margin:38px 0 12px;border-bottom:2px solid var(--cyan);padding-bottom:8px}
+  h3{color:#174f7b;font-size:1.12rem;margin:22px 0 8px}
+  p{margin:8px 0 14px}
+  .intro,.note,.warning{padding:16px 18px;border-radius:10px;margin:16px 0}
+  .intro{background:var(--cyan);border-left:5px solid var(--blue)}
+  .note{background:var(--green);border-left:5px solid #36865a}
+  .warning{background:var(--orange);border-left:5px solid #d18a16}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0}
+  .card{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff}
+  .card h3{margin-top:0}
+  .pill{display:inline-block;background:#eaf2f8;color:#174f7b;border-radius:5px;padding:2px 8px;font-size:.82rem;font-weight:bold}
+  code{font-family:Consolas,Monaco,monospace;background:#edf2f6;padding:2px 5px;border-radius:4px;color:#183b59}
+  pre{background:#10283d;color:#f2f7fb;padding:14px 16px;border-radius:9px;overflow-x:auto;margin:10px 0}
+  pre code{background:transparent;color:inherit;padding:0}
+  table{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:.95rem}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:#eaf2f8;color:#153b59}
+  tr:nth-child(even) td{background:#fafcfd}
+  .filter-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:12px 0}
+  .filter{border:1px solid var(--line);border-radius:9px;padding:12px;background:#fff}
+  .filter .expr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .filter code{font-size:.92rem;overflow-wrap:anywhere}
+  button{border:0;border-radius:6px;background:#1769aa;color:white;padding:7px 10px;cursor:pointer;font-weight:bold}
+  button:hover{background:#0e4e83}
+  button:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+  .small{font-size:.9rem;color:var(--muted)}
+  .steps{counter-reset:step;list-style:none;padding:0}
+  .steps li{counter-increment:step;position:relative;padding:0 0 15px 48px;min-height:38px}
+  .steps li:before{content:counter(step);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:#1769aa;color:white;display:grid;place-items:center;font-weight:bold}
+  .quiz{border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0;background:var(--soft)}
+  .quiz label{display:block;margin:8px 0;cursor:pointer}
+  .result{font-weight:bold;margin-top:12px}
+  footer{background:#f4f7fa;border-top:1px solid var(--line);padding:20px 7%;color:var(--muted);font-size:.9rem}
+  a{color:#145f99}
+  @media(max-width:600px){header{padding:30px 6%}main{padding:22px 6% 40px}table{font-size:.86rem}th,td{padding:8px}}
+  @media print{body{background:white}.page{max-width:none}button{display:none}header{background:#12304a!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <span class="tag">Réseaux informatiques · Terminale STI2D SIN / BTS CIEL</span>
+  <h1>Wireshark et ses filtres</h1>
+  <p>Apprendre à observer les échanges réseau, identifier les protocoles et isoler les trames utiles grâce aux filtres.</p>
+</header>
+
+<main>
+  <section class="intro">
+    <strong>Objectif du cours</strong><br>
+    À la fin de cette activité, vous devez savoir lancer une capture, reconnaître les informations d'une trame Ethernet et utiliser des filtres pour retrouver des paquets précis.
+  </section>
+
+  <h2>1. Qu'est-ce que Wireshark ?</h2>
+  <p><strong>Wireshark</strong> est un analyseur de protocoles réseau. Il permet de capturer les paquets qui passent par une interface réseau et d'en examiner le contenu selon les protocoles utilisés : Ethernet, ARP, IPv4, IPv6, TCP, UDP, DNS, ICMP, etc.</p>
+  <div class="grid">
+    <div class="card"><h3>Capturer</h3><p>Enregistrer les paquets visibles depuis une interface réseau.</p></div>
+    <div class="card"><h3>Observer</h3><p>Examiner les adresses MAC, les adresses IP, les ports et les champs des protocoles.</p></div>
+    <div class="card"><h3>Filtrer</h3><p>Afficher uniquement les paquets correspondant à un critère.</p></div>
+  </div>
+  <div class="note"><strong>À retenir :</strong> Wireshark observe le trafic accessible à l'ordinateur. Sur un réseau commuté, une machine ne voit généralement pas toutes les communications des autres machines, sauf configuration particulière (par exemple un port miroir).</div>
+
+  <h2>2. Les trois zones principales</h2>
+  <ol class="steps">
+    <li><strong>Liste des paquets :</strong> chaque ligne correspond à un paquet capturé. On y trouve notamment le numéro, le temps, les adresses source et destination et le protocole.</li>
+    <li><strong>Détails du paquet :</strong> affiche les protocoles et leurs champs. Développez par exemple <em>Ethernet II</em>, <em>Internet Protocol Version 4</em> ou <em>Transmission Control Protocol</em>.</li>
+    <li><strong>Octets du paquet :</strong> présente les données sous forme hexadécimale et, lorsque c'est possible, en texte.</li>
+  </ol>
+
+  <h2>3. Démarrer une capture</h2>
+  <ol class="steps">
+    <li>Ouvrir Wireshark.</li>
+    <li>Choisir l'interface utilisée (Ethernet ou Wi-Fi). Une activité graphique peut aider à repérer l'interface active.</li>
+    <li>Double-cliquer sur cette interface pour démarrer la capture.</li>
+    <li>Générer du trafic, par exemple en ouvrant une page web ou en effectuant un ping vers une machine autorisée du réseau.</li>
+    <li>Cliquer sur le bouton d'arrêt rouge pour arrêter la capture.</li>
+    <li>Sélectionner un paquet dans la liste pour examiner ses détails.</li>
+  </ol>
+  <div class="warning"><strong>Attention :</strong> une capture peut contenir des informations sensibles. Ne capturez et ne partagez que du trafic que vous êtes autorisé à analyser. Évitez de diffuser des fichiers de capture contenant des données personnelles ou des identifiants.</div>
+
+  <h2>4. Filtre de capture ou filtre d'affichage ?</h2>
+  <p>Wireshark possède deux familles de filtres. Elles n'ont pas le même rôle.</p>
+  <table>
+    <thead><tr><th>Filtre de capture</th><th>Filtre d'affichage</th></tr></thead>
+    <tbody>
+      <tr><td>Définit les paquets qui seront enregistrés pendant la capture.</td><td>Masque ou affiche certains paquets déjà capturés.</td></tr>
+      <tr><td>Se configure avant de démarrer la capture.</td><td>S'utilise dans la barre située au-dessus de la liste des paquets.</td></tr>
+      <tr><td>Utilise la syntaxe BPF.</td><td>Utilise la syntaxe propre à Wireshark.</td></tr>
+      <tr><td>Exemple : <code>arp</code></td><td>Exemple : <code>arp</code></td></tr>
+    </tbody>
+  </table>
+  <div class="note"><strong>Important :</strong> le filtre d'affichage ne supprime pas les paquets du fichier de capture. Il ne fait que les masquer temporairement. Le filtre de capture, lui, limite les paquets enregistrés dès le départ.</div>
+
+  <h2>5. Les filtres d'affichage les plus utiles</h2>
+  <p>Les expressions suivantes sont à saisir dans la barre de filtre d'affichage. Appuyez sur Entrée pour appliquer le filtre. Le bouton « Copier » permet de récupérer une expression pour la coller dans Wireshark.</p>
+
+  <h3>5.1 Filtrer par protocole</h3>
+  <div class="filter-list">
+    <div class="filter"><div class="expr"><code>eth</code><button type="button" data-copy="eth">Copier</button></div><p class="small">Paquets comportant un en-tête Ethernet.</p></div>
+    <div class="filter"><div class="expr"><code>arp</code><button type="button" data-copy="arp">Copier</button></div><p class="small">Requêtes et réponses ARP.</p></div>
+    <div class="filter"><div class="expr"><code>ip</code><button type="button" data-copy="ip">Copier</button></div><p class="small">Paquets IPv4.</p></div>
+    <div class="filter"><div class="expr"><code>ipv6</code><button type="button" data-copy="ipv6">Copier</button></div><p class="small">Paquets IPv6.</p></div>
+    <div class="filter"><div class="expr"><code>icmp</code><button type="button" data-copy="icmp">Copier</button></div><p class="small">Messages ICMP, notamment ceux utilisés par ping en IPv4.</p></div>
+    <div class="filter"><div class="expr"><code>tcp</code><button type="button" data-copy="tcp">Copier</button></div><p class="small">Segments TCP.</p></div>
+    <div class="filter"><div class="expr"><code>udp</code><button type="button" data-copy="udp">Copier</button></div><p class="small">Datagrammes UDP.</p></div>
+    <div class="filter"><div class="expr"><code>dns</code><button type="button" data-copy="dns">Copier</button></div><p class="small">Messages DNS.</p></div>
+    <div class="filter"><div class="expr"><code>http</code><button type="button" data-copy="http">Copier</button></div><p class="small">Requêtes et réponses HTTP détectées.</p></div>
+  </div>
+
+  <h3>5.2 Filtrer par adresse MAC</h3>
+  <div class="filter-list">
+    <div class="filter"><div class="expr"><code>eth.src == aa:bb:cc:dd:ee:ff</code><button type="button" data-copy="eth.src == aa:bb:cc:dd:ee:ff">Copier</button></div><p class="small">Paquets dont l'adresse MAC source est celle indiquée.</p></div>
+    <div class="filter"><div class="expr"><code>eth.dst == aa:bb:cc:dd:ee:ff</code><button type="button" data-copy="eth.dst == aa:bb:cc:dd:ee:ff">Copier</button></div><p class="small">Paquets dont l'adresse MAC destination est celle indiquée.</p></div>
+    <div class="filter"><div class="expr"><code>eth.dst == ff:ff:ff:ff:ff:ff</code><button type="button" data-copy="eth.dst == ff:ff:ff:ff:ff:ff">Copier</button></div><p class="small">Trames Ethernet envoyées en broadcast.</p></div>
+  </div>
+
+  <h3>5.3 Filtrer par adresse IP</h3>
+  <div class="filter-list">
+    <div class="filter"><div class="expr"><code>ip.src == 192.168.1.10</code><button type="button" data-copy="ip.src == 192.168.1.10">Copier</button></div><p class="small">Paquets dont l'adresse IPv4 source est 192.168.1.10.</p></div>
+    <div class="filter"><div class="expr"><code>ip.dst == 192.168.1.20</code><button type="button" data-copy="ip.dst == 192.168.1.20">Copier</button></div><p class="small">Paquets dont l'adresse IPv4 destination est 192.168.1.20.</p></div>
+    <div class="filter"><div class="expr"><code>ip.addr == 192.168.1.10</code><button type="button" data-copy="ip.addr == 192.168.1.10">Copier</button></div><p class="small">Paquets où cette adresse apparaît en source ou en destination.</p></div>
+  </div>
+
+  <h3>5.4 Filtrer par port TCP ou UDP</h3>
+  <div class="filter-list">
+    <div class="filter"><div class="expr"><code>tcp.port == 80</code><button type="button" data-copy="tcp.port == 80">Copier</button></div><p class="small">TCP avec le port 80 en source ou destination.</p></div>
+    <div class="filter"><div class="expr"><code>tcp.dstport == 443</code><button type="button" data-copy="tcp.dstport == 443">Copier</button></div><p class="small">TCP dont le port destination est 443.</p></div>
+    <div class="filter"><div class="expr"><code>udp.port == 53</code><button type="button" data-copy="udp.port == 53">Copier</button></div><p class="small">UDP avec le port 53 en source ou destination, souvent utilisé par DNS.</p></div>
+  </div>
+
+  <h2>6. Combiner plusieurs filtres</h2>
+  <p>Il est possible de combiner plusieurs conditions :</p>
+  <table>
+    <thead><tr><th>Opérateur</th><th>Signification</th><th>Exemple</th></tr></thead>
+    <tbody>
+      <tr><td><code>and</code> ou <code>&amp;&amp;</code></td><td>Les deux conditions doivent être vraies.</td><td><code>ip and tcp</code></td></tr>
+      <tr><td><code>or</code> ou <code>||</code></td><td>Au moins une condition doit être vraie.</td><td><code>arp or icmp</code></td></tr>
+      <tr><td><code>not</code> ou <code>!</code></td><td>Exclut une condition.</td><td><code>not arp</code></td></tr>
+    </tbody>
+  </table>
+  <div class="card">
+    <h3>Exemples pratiques</h3>
+    <p><code>ip.addr == 192.168.1.10 and icmp</code></p>
+    <p class="small">Afficher les paquets ICMP liés à cette adresse IP.</p>
+    <p><code>tcp.port == 80 or tcp.port == 443</code></p>
+    <p class="small">Afficher les échanges TCP utilisant le port 80 ou le port 443.</p>
+    <p><code>ip and not arp</code></p>
+    <p class="small">Afficher les paquets IPv4 en excluant les paquets ARP.</p>
+  </div>
+
+  <h2>7. Comprendre une trame Ethernet</h2>
+  <p>Pour analyser une trame Ethernet, sélectionnez un paquet puis développez la ligne <strong>Ethernet II</strong> dans le panneau des détails.</p>
+  <table>
+    <thead><tr><th>Champ</th><th>Rôle</th></tr></thead>
+    <tbody>
+      <tr><td>Destination</td><td>Adresse MAC de l'interface destinataire sur le lien local.</td></tr>
+      <tr><td>Source</td><td>Adresse MAC de l'interface qui a émis la trame sur le lien local.</td></tr>
+      <tr><td>Type</td><td>Indique le protocole transporté, par exemple IPv4 (0x0800) ou ARP (0x0806).</td></tr>
+    </tbody>
+  </table>
+  <div class="note">Exemples de valeurs du champ Type : <code>0x0800</code> = IPv4 ; <code>0x0806</code> = ARP ; <code>0x86dd</code> = IPv6.</div>
+
+  <h2>8. L'essentiel à retenir</h2>
+  <ul>
+    <li>Wireshark est un outil d'analyse du trafic réseau.</li>
+    <li>Un filtre d'affichage sélectionne les paquets visibles sans les supprimer de la capture.</li>
+    <li><code>eth</code> permet d'afficher les paquets comportant un en-tête Ethernet.</li>
+    <li><code>arp</code>, <code>ip</code>, <code>icmp</code>, <code>tcp</code> et <code>udp</code> filtrent par protocole.</li>
+    <li><code>eth.src</code> et <code>eth.dst</code> concernent les adresses MAC ; <code>ip.src</code> et <code>ip.dst</code> concernent les adresses IP.</li>
+  </ul>
+</main>
+<footer>
+  Support pédagogique – Réseaux informatiques · Les noms de menus peuvent légèrement varier selon la version de Wireshark. Les filtres présentés sont des filtres d'affichage, sauf mention contraire.
+</footer>
+</div>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function(button){
+  button.addEventListener('click', async function(){
+    const value = button.getAttribute('data-copy');
+    try {
+      await navigator.clipboard.writeText(value);
+      const old = button.textContent;
+      button.textContent = 'Copié !';
+      setTimeout(function(){button.textContent = old;}, 1300);
+    } catch(e) {
+      button.textContent = 'Sélectionnez le filtre';
+    }
+  });
+});
+
+</script>
+</body>
+</html>
