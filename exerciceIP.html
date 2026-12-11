@@ -478,181 +478,163 @@ return v;
 
 // VALIDATION DES REPONSES
 
+
 function validate(){
 
-if(checked)return;
+    const result = document.getElementById('result');
 
-checked=true;
+    // Vérification de la présence de la zone de correction
+    if(!result){
+        alert("Erreur : la zone de correction est introuvable.");
+        return;
+    }
 
-let keys=current.type==='ip'
-?current.fields.map(x=>x[0])
-:Object.keys(current.answers);
+    // Affichage immédiat pour vérifier le bouton
+    result.style.display = "block";
+    result.className = "feedback good";
 
-let labels={
-dst:'MAC destination',
-src:'MAC source',
-ethertype:'EtherType',
-srcip:'IP source',
-dstip:'IP destination',
-protocol:'Protocole'
-};
+    result.innerHTML = `
+        <h3>Le bouton fonctionne !</h3>
+        <p>La correction est en cours de chargement.</p>
+    `;
 
-let correct=0;
-let details=[];
+    try {
 
-for(let k of keys){
+        if(checked) return;
 
-// Récupération de la bonne réponse
-let expected=String(current[k]??current.answers?.[k]??'');
+        checked = true;
 
-let actual=$('#'+k)?.value||'';
+        const keys = current.type === 'ip'
+            ? current.fields.map(x => x[0])
+            : Object.keys(current.answers);
 
-let ok=false;
+        let correct = 0;
+        let details = [];
 
-if(k==='hosts'){
+        for(const k of keys){
 
-ok=actual.trim()===expected;
+            const expected = String(
+                current[k] ?? current.answers?.[k] ?? ''
+            );
 
-}else if(k==='ethertype'){
+            const input = document.getElementById(k);
+            const actual = input ? input.value.trim() : '';
 
-let normalized=norm(k,actual);
+            let ok = false;
 
-let hex=expected.match(/0x[0-9A-F]+/i)?.[0]?.toUpperCase();
+            if(k === 'hosts'){
+                ok = actual === expected;
+            }
+            else if(k === 'dst' || k === 'src'){
+                ok = norm(k,actual) === norm(k,expected);
+            }
+            else if(k === 'ethertype'){
+                const hex = expected.match(/0x[0-9A-F]+/i)?.[0] || '';
+                ok = norm(k,actual) === norm(k,expected)
+                  || norm(k,actual) === hex.toUpperCase();
+            }
+            else if(k === 'protocol'){
+                ok = actual.toUpperCase() === expected.toUpperCase()
+                  || actual.toUpperCase().includes(expected.toUpperCase());
+            }
+            else {
+                ok = actual.toLowerCase() === expected.toLowerCase();
+            }
 
-ok=normalized===norm(k,expected)||normalized===hex;
+            if(ok) correct++;
 
-}else if(k==='dst'||k==='src'){
+            details.push({
+                key:k,
+                expected,
+                actual,
+                ok
+            });
+        }
 
-ok=norm(k,actual)===norm(k,expected);
+        const all = correct === keys.length;
 
-}else if(k==='protocol'){
+        if(all) score++;
 
-ok=actual.trim().toUpperCase()===expected.toUpperCase()
-||actual.trim().toUpperCase().includes(expected.toUpperCase());
+        const labels = {
+            network:'Adresse réseau',
+            broadcast:'Adresse de broadcast',
+            hosts:'Nombre d’adresses utilisables',
+            first:'Première adresse utilisable',
+            last:'Dernière adresse utilisable',
+            dst:'MAC destination',
+            src:'MAC source',
+            ethertype:'EtherType',
+            srcip:'IP source',
+            dstip:'IP destination',
+            protocol:'Protocole'
+        };
 
-}else{
+        result.className = 'feedback ' + (all ? 'good' : 'bad');
 
-ok=actual.trim().toLowerCase()===expected.trim().toLowerCase();
+        result.innerHTML = `
+            <h3>
+                ${all
+                    ? 'Excellent ! Toutes les réponses sont correctes.'
+                    : correct + ' réponse(s) correcte(s) sur ' + keys.length
+                }
+            </h3>
 
-}
+            <div class="solution">
+                <h3>Correction détaillée</h3>
 
-if(ok)correct++;
+                ${details.map(d => `
+                    <p>
+                        <strong>${labels[d.key] || d.key} :</strong>
+                        ${escapeHtml(d.expected)}
+                        ${d.ok ? ' ✓' :
+                        ' — Votre réponse : ' +
+                        escapeHtml(d.actual || '(vide)')}
+                    </p>
+                `).join('')}
 
-details.push({
-k,
-expected,
-actual,
-ok
-});
+                ${current.type === 'ip' ? `
+                    <h3>Méthode de calcul</h3>
+                    <p>Adresse réseau : ${current.network}</p>
+                    <p>Broadcast : ${current.broadcast}</p>
+                    <p>Préfixe : /${current.p}</p>
+                    <p>Nombre d'adresses utilisables : ${current.hosts}</p>
+                    <p>Le calcul du réseau utilise l'opération logique AND entre l'adresse IP et le masque.</p>
+                ` : `
+                    <p>L'en-tête Ethernet contient les adresses MAC destination et source, puis le champ EtherType.</p>
+                `}
+            </div>
 
-}
+            <div class="actions">
+                <button id="next">
+                    ${index + 1 >= total ? 'Terminer la série' : 'Exercice suivant'}
+                </button>
+            </div>
+        `;
 
-let all=correct===keys.length;
+        document.getElementById('next').onclick = () => {
+            if(index + 1 >= total){
+                index = 0;
+                score = 0;
+            }else{
+                index++;
+            }
+            render();
+        };
 
-if(all)score++;
+    } catch(error) {
 
-let result=$('#result');
+        result.className = 'feedback bad';
 
-result.className='feedback '+(all?'good':'bad');
+        result.innerHTML = `
+            <h3>Erreur pendant la correction</h3>
+            <p>${escapeHtml(error.message)}</p>
+        `;
 
-
-// AFFICHAGE CORRECTION
-
-result.innerHTML=`
-
-<h3>
-${all
-?'Excellent, toutes les réponses sont correctes !'
-:`${correct} réponse(s) correcte(s) sur ${keys.length}.`}
-</h3>
-
-<p>
-${all
-?'Vous avez réussi cet exercice.'
-:'Consultez la correction, puis essayez un nouvel exercice.'}
-</p>
-
-<div class="solution">
-
-<h3>Correction détaillée</h3>
-
-${details.map(d=>`
-
-<p>
-
-<strong>
-${current.type==='ip'
-?current.fields.find(x=>x[0]===d.k)[1]
-:labels[d.k]||d.k}
-:</strong>
-
-${escapeHtml(d.expected)}
-
-${d.ok
-?' ✓'
-:` — Votre réponse : ${escapeHtml(d.actual||'(vide)')}`}
-
-</p>
-
-`).join('')}
-
-${current.type==='ip'?
-
-`
-
-<p><strong>Méthode de calcul :</strong></p>
-
-<p>
-L'adresse réseau s'obtient par un ET logique (AND)
-entre l'adresse IP et le masque de sous-réseau.
-</p>
-
-<p>
-Le broadcast s'obtient en mettant à 1 tous les bits
-de la partie hôte.
-</p>
-
-<p>
-Avec un préfixe /${current.p}, il reste
-${32-current.p} bit(s) pour les hôtes.
-</p>
-
-<p>
-Nombre d'adresses utilisables :
-2<sup>${32-current.p}</sup> − 2 =
-<strong>${fmt(current.hosts)}</strong>.
-</p>
-
-<p>
-<strong>Adresse réseau :</strong> ${current.network}
-</p>
-
-<p>
-<strong>Adresse broadcast :</strong> ${current.broadcast}
-</p>
-
-`
-
-:
-
-`
-
-<p><strong>Méthode :</strong></p>
-
-<p>
-L'en-tête Ethernet occupe 14 octets :
-6 octets pour la MAC destination,
-6 octets pour la MAC source et
-2 octets pour l'EtherType.
-</p>
-
-<p>
-L'EtherType indique le protocole transporté.
-</p>
-
-`
+        console.error(error);
+    }
 
 }
+
 
 </div>
 
