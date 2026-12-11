@@ -1,150 +1,978 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>Calcul réseau IPv4 complet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier réseau — Adresses IP et trames Ethernet</title>
+
 <style>
-    body {
-        font-family: Arial, sans-serif;
-        margin: 40px;
-        background: #f3f3f3;
-    }
-    .box {
-        background: white;
-        padding: 20px;
-        border-radius: 8px;
-        max-width: 600px;
-        margin: auto;
-        box-shadow: 0 0 10px rgba(0,0,0,0.1);
-    }
-    input, button {
-        width: 100%;
-        padding: 10px;
-        margin-top: 10px;
-        font-size: 16px;
-    }
-    button {
-        background: #0078ff;
-        color: white;
-        cursor: pointer;
-        border: none;
-        border-radius: 5px;
-    }
-    button:hover {
-        background: #005fcc;
-    }
-    #result {
-        margin-top: 20px;
-        font-size: 16px;
-    }
-    b { color: #1a7f00; }
+:root{
+--ink:#17243a;
+--muted:#607086;
+--line:#dce4ee;
+--bg:#f3f6fa;
+--card:#fff;
+--blue:#2459a6;
+--blue2:#eaf1fc;
+--green:#16784b;
+--greenbg:#e9f7ef;
+--red:#b23b3b;
+--redbg:#fff0ef;
+}
+
+*{box-sizing:border-box}
+
+body{
+margin:0;
+background:var(--bg);
+color:var(--ink);
+font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif
+}
+
+header{
+background:linear-gradient(120deg,#142c4d,#2459a6);
+color:white;
+padding:34px 20px
+}
+
+.wrap{max-width:1100px;margin:auto;padding:0 18px}
+
+h1{
+font-size:clamp(1.7rem,4vw,2.5rem);
+line-height:1.15;
+margin:0 0 10px
+}
+
+header p{max-width:760px;margin:0;color:#e3ecf8}
+
+main{padding:24px 0 60px}
+
+.toolbar{
+display:flex;
+flex-wrap:wrap;
+gap:12px;
+align-items:end;
+background:var(--card);
+border:1px solid var(--line);
+border-radius:14px;
+padding:16px;
+margin-bottom:20px;
+box-shadow:0 4px 18px #18304c0a
+}
+
+label{
+display:block;
+font-weight:650;
+font-size:.92rem;
+margin-bottom:5px
+}
+
+select,button,input{font:inherit}
+
+select,input{
+border:1px solid #bdc9d8;
+border-radius:8px;
+padding:10px 11px;
+background:white;
+color:var(--ink)
+}
+
+select:focus,input:focus{
+outline:3px solid #b9d1f6;
+border-color:var(--blue)
+}
+
+button{
+border:0;
+border-radius:9px;
+padding:10px 15px;
+font-weight:700;
+cursor:pointer;
+background:var(--blue);
+color:white
+}
+
+button:hover{filter:brightness(.94)}
+
+button.secondary{
+background:#e8edf4;
+color:var(--ink)
+}
+
+button:disabled{
+opacity:.55;
+cursor:not-allowed
+}
+
+.tabs{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+margin:0 0 16px
+}
+
+.tabs button{
+background:#e3eaf3;
+color:#29405e
+}
+
+.tabs button.active{
+background:var(--blue);
+color:white
+}
+
+.panel,.exercise{
+background:var(--card);
+border:1px solid var(--line);
+border-radius:14px;
+padding:22px;
+box-shadow:0 4px 18px #18304c08
+}
+
+.exercise h2{
+margin:0 0 5px;
+font-size:1.35rem
+}
+
+.sub{color:var(--muted);margin:0 0 18px}
+
+.tag{
+display:inline-block;
+background:var(--blue2);
+color:#244d88;
+border-radius:99px;
+padding:3px 9px;
+font-size:.78rem;
+font-weight:750;
+margin-bottom:9px
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+gap:13px;
+margin:18px 0
+}
+
+.field{min-width:0}
+.field input{width:100%}
+
+.hint{
+font-size:.87rem;
+color:var(--muted);
+margin-top:5px
+}
+
+.data{
+background:#f6f8fb;
+border:1px solid var(--line);
+border-radius:10px;
+padding:13px 15px;
+margin:14px 0
+}
+
+.data strong{color:#1e477e}
+
+.hex{
+font:.96rem/1.9 ui-monospace,SFMono-Regular,Consolas,monospace;
+overflow-wrap:anywhere;
+letter-spacing:.25px
+}
+
+.actions{
+display:flex;
+gap:9px;
+flex-wrap:wrap;
+margin-top:18px
+}
+
+.feedback{
+margin-top:18px;
+padding:16px;
+border-radius:10px;
+border:1px solid var(--line);
+display:block;
+}
+
+.feedback.good{
+background:var(--greenbg);
+border-color:#b7e2c9
+}
+
+.feedback.bad{
+background:var(--redbg);
+border-color:#f0c3bf
+}
+
+.feedback h3{margin:0 0 8px}
+.feedback p{margin:8px 0}
+
+.solution{
+margin-top:12px;
+padding-top:12px;
+border-top:1px solid #cbd6e2
+}
+
+.solution p{overflow-wrap:anywhere}
+
+.progress{
+color:var(--muted);
+font-size:.9rem;
+margin-left:auto
+}
+
+.small{font-size:.9rem;color:var(--muted)}
+
+footer{
+color:var(--muted);
+text-align:center;
+padding:24px;
+font-size:.85rem
+}
+
+@media(max-width:600px){
+.panel,.exercise{padding:16px}
+.toolbar{align-items:stretch}
+.progress{width:100%;margin:0}
+}
 </style>
 </head>
 <body>
 
-<div class="box">
-    <h2>Calcul complet d'un réseau IPv4</h2>
+<header>
+<div class="wrap">
+<h1>Atelier réseau</h1>
+<p>Entraînement interactif sur l’adressage IPv4 et l’analyse de trames Ethernet. Choisissez un niveau, réalisez l’exercice puis validez pour afficher la correction détaillée.</p>
+</div>
+</header>
 
-    <label>Adresse IP :</label>
-    <input type="text" id="ip" placeholder="Ex : 192.168.1.10">
+<main class="wrap">
 
-    <label>Masque de sous-réseau :</label>
-    <input type="text" id="mask" placeholder="Ex : 255.255.255.0 ou /24">
+<section class="toolbar" aria-label="Réglages">
 
-    <button onclick="calculerReseau()">Calculer</button>
-
-    <div id="result"></div>
+<div>
+<label for="difficulty">Difficulté</label>
+<select id="difficulty">
+<option value="1">Niveau 1 — Découverte</option>
+<option value="2" selected>Niveau 2 — Intermédiaire</option>
+<option value="3">Niveau 3 — Avancé</option>
+</select>
 </div>
 
+<div>
+<label for="count">Exercices avant renouvellement</label>
+<select id="count">
+<option value="1">1 exercice</option>
+<option value="3" selected>3 exercices</option>
+<option value="5">5 exercices</option>
+</select>
+</div>
+
+<button type="button" id="newSet" class="secondary">Nouvelle série</button>
+
+<div class="progress" id="progress">Exercice 1 / 3</div>
+
+</section>
+
+<nav class="tabs" aria-label="Thème des exercices">
+<button type="button" class="active" data-kind="ip">Adressage IPv4</button>
+<button type="button" data-kind="frame">Trames Ethernet</button>
+</nav>
+
+<section id="exercise" class="exercise" aria-live="polite"></section>
+
+</main>
+
+<footer>
+Atelier pédagogique — les adresses et trames sont générées pour l’entraînement. Les corrections apparaissent après validation.
+</footer>
+
 <script>
-function ipToBin(ip) {
-    return ip.split('.').map(octet =>
-        ("00000000" + parseInt(octet).toString(2)).slice(-8)
-    ).join('');
+"use strict";
+
+const $ = s => document.querySelector(s);
+
+let kind = "ip";
+let index = 0;
+let total = 3;
+let level = 2;
+let current = null;
+let checked = false;
+let score = 0;
+
+const rand = (a,b) =>
+Math.floor(Math.random()*(b-a+1))+a;
+
+const ipToInt = s =>
+s.split(".").reduce(
+(n,x)=>((n*256)+Number(x))>>>0,0
+);
+
+const intToIp = n => [
+(n>>>24)&255,
+(n>>>16)&255,
+(n>>>8)&255,
+n&255
+].join(".");
+
+const maskFromPrefix = p =>
+p===0 ? 0 : (0xffffffff << (32-p))>>>0;
+
+const bin = n =>
+[24,16,8,0].map(
+s=>((n>>>s)&255).toString(2).padStart(8,"0")
+).join("");
+
+const fmt = n =>
+n.toLocaleString("fr-FR");
+
+function makeIp(){
+
+let p;
+
+if(level===1){
+p=[24,25,26][rand(0,2)];
+}
+else if(level===2){
+p=[20,22,24,26,27][rand(0,4)];
+}
+else{
+p=[16,19,21,23,27,28,29][rand(0,6)];
 }
 
-function binToIp(bin) {
-    let ip = [];
-    for (let i = 0; i < 32; i += 8) {
-        ip.push(parseInt(bin.slice(i, i + 8), 2));
-    }
-    return ip.join('.');
+let a = level===1 ? 192 : rand(1,2)===1 ? 10 : 172;
+
+let b = a===192 ? 168 :
+(a===10 ? rand(0,240) : rand(16,31));
+
+let c = rand(1,220);
+let d = rand(10,240);
+
+let ip = `${a}.${b}.${c}.${d}`;
+
+let n = ipToInt(ip);
+let mask = maskFromPrefix(p);
+
+let net = (n & mask)>>>0;
+let bc = (net | (~mask>>>0))>>>0;
+
+let hosts = Math.pow(2,32-p)-2;
+
+let first = intToIp(net+1);
+let last = intToIp(bc-1);
+
+return {
+type:"ip",
+ip,
+p,
+mask:intToIp(mask),
+net:intToIp(net),
+bc:intToIp(bc),
+hosts,
+first,
+last,
+
+answers:{
+network:intToIp(net),
+broadcast:intToIp(bc),
+hosts:String(hosts),
+first,
+last
+},
+
+fields:[
+["network","Adresse réseau"],
+["broadcast","Adresse de broadcast"],
+["hosts","Nombre d’adresses IP utilisables"],
+["first","Première adresse utilisable"],
+["last","Dernière adresse utilisable"]
+]
+};
+
 }
 
-function prefixToMask(prefix) {
-    let bits = "1".repeat(prefix) + "0".repeat(32 - prefix);
-    return binToIp(bits);
+function makeFrame(){
+
+const mac=()=>Array.from(
+{length:6},
+()=>rand(0,255).toString(16).padStart(2,"0")
+).join(":").toUpperCase();
+
+let dst=mac();
+let src=mac();
+
+let srcIp=`192.168.${rand(1,10)}.${rand(2,240)}`;
+let dstIp=`192.168.${rand(11,20)}.${rand(2,240)}`;
+
+let proto=level===1
+? 0x0800
+: [0x0800,0x0806][rand(0,1)];
+
+if(level===3){
+proto=[0x0800,0x0806,0x86DD][rand(0,2)];
 }
 
-function binIncrement(bin) {
-    return (BigInt("0b" + bin) + 1n).toString(2).padStart(32, "0");
+let payload=[];
+
+if(proto===0x0800){
+
+let verihl=0x45;
+let total=level===1?28:40;
+let ttl=64;
+let pr=level===1?1:6;
+
+let sip=srcIp.split(".").map(Number);
+let dip=dstIp.split(".").map(Number);
+
+let ip=[
+verihl,0,total>>8,total&255,
+rand(0,255),rand(0,255),
+0x40,0,ttl,pr,0,0,
+...sip,...dip
+];
+
+payload=ip.concat(
+Array.from(
+{length:Math.max(8,total-20)},
+()=>rand(0,255)
+)
+);
+
+}
+else if(proto===0x0806){
+
+payload=[
+0,1,8,0,6,4,0,1,
+...src.split(":").map(x=>parseInt(x,16)),
+...srcIp.split(".").map(Number),
+0,0,0,0,0,0,
+...dstIp.split(".").map(Number)
+];
+
+}
+else{
+
+payload=[
+0x60,0,0,0,0,8,17,64,
+...Array.from({length:32},()=>rand(0,255))
+];
+
 }
 
-function binDecrement(bin) {
-    return (BigInt("0b" + bin) - 1n).toString(2).padStart(32, "0");
+let type=[proto>>8,proto&255];
+
+let bytes=[
+...dst.split(":").map(x=>parseInt(x,16)),
+...src.split(":").map(x=>parseInt(x,16)),
+...type,
+...payload
+];
+
+let hex=bytes.map(
+x=>x.toString(16).padStart(2,"0").toUpperCase()
+).join(" ");
+
+let answers={
+dst,
+src,
+ethertype:proto===0x0800
+?"IPv4 (0x0800)"
+:proto===0x0806
+?"ARP (0x0806)"
+:"IPv6 (0x86DD)"
+};
+
+let fields=[
+["dst","Adresse MAC destination"],
+["src","Adresse MAC source"],
+["ethertype","Type Ethernet (EtherType)"]
+];
+
+if(proto===0x0800){
+
+answers.srcip=srcIp;
+answers.dstip=dstIp;
+answers.protocol=level===1?"ICMP":"TCP";
+
+fields.push(
+["srcip","Adresse IP source"],
+["dstip","Adresse IP destination"],
+["protocol","Protocole"]
+);
+
+}
+else if(proto===0x0806){
+
+answers.srcip=srcIp;
+answers.dstip=dstIp;
+answers.protocol="ARP";
+
+fields.push(
+["srcip","Adresse IP source"],
+["dstip","Adresse IP destination"],
+["protocol","Type de message"]
+);
+
+}
+else{
+
+answers.protocol="UDP";
+
+fields.push(
+["protocol","Protocole"]
+);
+
 }
 
-function calculerReseau() {
-    let ip = document.getElementById("ip").value.trim();
-    let mask = document.getElementById("mask").value.trim();
-    let resultDiv = document.getElementById("result");
+return {
+type:"frame",
+hex,
+answers,
+fields,
+proto
+};
 
-    // Si masque sous forme /XX
-    if (mask.startsWith("/")) {
-        let prefix = parseInt(mask.slice(1));
-        if (prefix < 0 || prefix > 32) {
-            resultDiv.innerHTML = "Préfixe invalide.";
-            return;
-        }
-        mask = prefixToMask(prefix);
-    }
+}
 
-    let ipParts = ip.split('.');
-    let maskParts = mask.split('.');
-    if (ipParts.length !== 4 || maskParts.length !== 4) {
-        resultDiv.innerHTML = "Format IP ou masque incorrect.";
-        return;
-    }
+function make(){
 
-    let ipBin = ipToBin(ip);
-    let maskBin = ipToBin(mask);
+level=Number($("#difficulty").value);
+total=Number($("#count").value);
 
-    // Calcul réseau (AND)
-    let netBin = "";
-    for (let i = 0; i < 32; i++) {
-        netBin += (ipBin[i] === "1" && maskBin[i] === "1") ? "1" : "0";
-    }
+index=0;
+score=0;
+checked=false;
 
-    // Adresse de broadcast (réseau + inverse masque)
-    let wildcardBin = maskBin.split('').map(bit => bit === "1" ? "0" : "1").join('');
-    let broadcastBin = "";
-    for (let i = 0; i < 32; i++) {
-        broadcastBin += (netBin[i] === "1" || wildcardBin[i] === "1") ? "1" : "0";
-    }
+render();
 
-    let network = binToIp(netBin);
-    let broadcast = binToIp(broadcastBin);
+}
 
-    // Calcul nombre d’adresses
-    let prefixLength = maskBin.split("1").length - 1;
-    let totalAddresses = 2 ** (32 - prefixLength);
+function render(){
 
-    let usableAddresses = totalAddresses > 2 ? totalAddresses - 2 : 0;
+checked=false;
 
-    // Adresses utilisables
-    let firstUsable = usableAddresses > 0 ? binToIp(binIncrement(netBin)) : "N/A";
-    let lastUsable = usableAddresses > 0 ? binToIp(binDecrement(broadcastBin)) : "N/A";
+current=kind==="ip"
+? makeIp()
+: makeFrame();
 
-    resultDiv.innerHTML = `
-        <p><b>Adresse réseau :</b> ${network}</p>
-        <p><b>Adresse broadcast :</b> ${broadcast}</p>
-        <p><b>Nombre total d'adresses :</b> ${totalAddresses}</p>
-        <p><b>Adresses utilisables :</b> ${usableAddresses}</p>
-        <p><b>Première adresse utilisable :</b> ${firstUsable}</p>
-        <p><b>Dernière adresse utilisable :</b> ${lastUsable}</p>
-    `;
+$("#progress").textContent=
+`Exercice ${index+1} / ${total} · ${score} réussi(s)`;
+
+const root=$("#exercise");
+
+if(kind==="ip"){
+
+root.innerHTML=`
+
+<span class="tag">ADRESSAGE IPv4 · Niveau ${level}</span>
+
+<h2>Exercice ${index+1} — Déterminer les paramètres du réseau</h2>
+
+<p class="sub">
+À partir de l’adresse IP et du préfixe, complétez les informations demandées.
+</p>
+
+<div class="data">
+<strong>Adresse IP :</strong> ${current.ip}
+&nbsp; / &nbsp;
+<strong>Préfixe :</strong> /${current.p}
+<br>
+<strong>Masque :</strong> ${current.mask}
+</div>
+
+<div class="grid">
+
+${current.fields.map(([k,l])=>`
+
+<div class="field">
+<label for="${k}">${l}</label>
+
+<input
+type="text"
+id="${k}"
+autocomplete="off"
+placeholder="${k==="hosts"?"Ex. : 254":"Ex. : 192.168.1.0"}"
+${k==="hosts"?'inputmode="numeric"':""}
+>
+</div>
+
+`).join("")}
+
+</div>
+
+<p class="hint">
+Saisissez les adresses au format IPv4.
+Pour le nombre d’adresses, indiquez un entier sans séparateur.
+</p>
+
+`;
+
+}else{
+
+let desc=current.proto===0x0800
+?"Type IPv4 : repérez aussi les adresses IP dans l’en-tête."
+:current.proto===0x0806
+?"Type ARP : identifiez les adresses MAC et les adresses IPv4 transportées par ARP."
+:"Type IPv6 : repérez les informations Ethernet et le protocole transporté.";
+
+root.innerHTML=`
+
+<span class="tag">ANALYSE DE TRAME · Niveau ${level}</span>
+
+<h2>Exercice ${index+1} — Lire une trame Ethernet</h2>
+
+<p class="sub">
+Analysez les octets de la trame.
+Les 6 premiers correspondent à la MAC destination,
+les 6 suivants à la MAC source, puis viennent les 2 octets EtherType.
+</p>
+
+<div class="data">
+<strong>Trame hexadécimale</strong>
+<div class="hex">${current.hex}</div>
+</div>
+
+<p class="small">${desc}</p>
+
+<div class="grid">
+
+${current.fields.map(([k,l])=>`
+
+<div class="field">
+<label for="${k}">${l}</label>
+<input
+type="text"
+id="${k}"
+autocomplete="off"
+placeholder="Votre réponse"
+>
+</div>
+
+`).join("")}
+
+</div>
+
+`;
+
+}
+
+root.innerHTML+=`
+
+<div class="actions">
+
+<button type="button" id="validate">
+Valider l’exercice
+</button>
+
+<button type="button" id="skip" class="secondary">
+Passer à un autre exercice
+</button>
+
+</div>
+
+<div id="result" aria-live="polite"></div>
+
+`;
+
+$("#validate").addEventListener("click",validate);
+
+$("#skip").addEventListener("click",()=>{
+index=(index+1)%total;
+render();
+});
+
+root.querySelectorAll("input").forEach(input=>{
+input.addEventListener("keydown",e=>{
+if(e.key==="Enter") validate();
+});
+});
+
 }
 </script>
 
+<script>
+function norm(k,v){
+
+v=(v||"")
+.trim()
+.toUpperCase()
+.replace(/\s+/g,"");
+
+if(k==="dst"||k==="src"){
+return v.replace(/-/g,":");
+}
+
+return v;
+
+}
+
+function validate(){
+
+if(checked)return;
+
+const result=$("#result");
+
+if(!result){
+alert("Erreur : zone de correction introuvable.");
+return;
+}
+
+try{
+
+const keys=current.fields.map(x=>x[0]);
+
+let correct=0;
+let details=[];
+
+for(let k of keys){
+
+let expected=String(current.answers[k]??"");
+let input=$("#"+k);
+let actual=input?input.value.trim():"";
+
+let ok=false;
+
+if(k==="hosts"){
+
+ok=actual.replace(/\s/g,"")===expected;
+
+}
+else if(k==="dst"||k==="src"){
+
+ok=norm(k,actual)===norm(k,expected);
+
+}
+else if(k==="ethertype"){
+
+let code=expected.match(/0x[0-9A-F]+/i)?.[0]||"";
+
+let value=norm(k,actual);
+
+ok=
+value===norm(k,expected)||
+value===code.toUpperCase()||
+value===code.replace("0x","").toUpperCase();
+
+}
+else if(k==="protocol"){
+
+ok=actual.trim().toUpperCase()===
+expected.toUpperCase();
+
+}
+else{
+
+ok=actual.trim().toLowerCase()===
+expected.toLowerCase();
+
+}
+
+if(ok)correct++;
+
+details.push({
+k,
+expected,
+actual,
+ok
+});
+
+}
+
+let all=correct===keys.length;
+
+if(all)score++;
+
+checked=true;
+
+const labels={
+dst:"MAC destination",
+src:"MAC source",
+ethertype:"EtherType",
+srcip:"IP source",
+dstip:"IP destination",
+protocol:"Protocole",
+network:"Adresse réseau",
+broadcast:"Adresse de broadcast",
+hosts:"Nombre d’adresses utilisables",
+first:"Première adresse utilisable",
+last:"Dernière adresse utilisable"
+};
+
+result.className="feedback "+(all?"good":"bad");
+
+result.innerHTML=`
+
+<h3>
+${all
+?"Excellent, toutes les réponses sont correctes !"
+:`${correct} réponse(s) correcte(s) sur ${keys.length}.`
+}
+</h3>
+
+<p>
+${all
+?"Vous avez réussi cet exercice."
+:"Consultez la correction ci-dessous, puis essayez un nouvel exercice."
+}
+</p>
+
+<div class="solution">
+
+<h3>Correction détaillée</h3>
+
+${details.map(d=>`
+
+<p>
+<strong>${labels[d.k]||d.k} :</strong>
+
+${escapeHtml(d.expected)}
+
+${d.ok
+?" ✓"
+:` — Votre réponse : ${escapeHtml(d.actual||"(vide)")}`
+}
+</p>
+
+`).join("")}
+
+${current.type==="ip"?`
+
+<p><strong>Méthode de calcul :</strong></p>
+
+<p>
+L'adresse réseau s'obtient par un ET logique entre l'adresse IP et le masque.
+</p>
+
+<p>
+<strong>Adresse réseau :</strong> ${current.net}
+</p>
+
+<p>
+Le broadcast s'obtient en mettant à 1 tous les bits de la partie hôte.
+</p>
+
+<p>
+<strong>Adresse broadcast :</strong> ${current.bc}
+</p>
+
+<p>
+Avec un préfixe /${current.p}, il reste ${32-current.p} bit(s) pour les hôtes.
+</p>
+
+<p>
+Nombre d'adresses utilisables :
+2<sup>${32-current.p}</sup> − 2 =
+<strong>${fmt(current.hosts)}</strong>.
+</p>
+
+` : `
+
+<p><strong>Méthode :</strong></p>
+
+<p>
+L'en-tête Ethernet occupe 14 octets :
+6 octets pour la MAC destination,
+6 octets pour la MAC source et 2 octets pour l'EtherType.
+</p>
+
+<p>
+L'EtherType indique le protocole transporté dans la trame.
+</p>
+
+`}
+
+</div>
+
+<div class="actions">
+
+<button type="button" id="next">
+${index+1>=total?"Terminer la série":"Exercice suivant"}
+</button>
+
+</div>
+
+`;
+
+$("#progress").textContent=
+`Exercice ${index+1} / ${total} · ${score} réussi(s)`;
+
+$("#next").addEventListener("click",()=>{
+
+if(index+1>=total){
+
+index=0;
+score=0;
+
+}else{
+
+index++;
+
+}
+
+render();
+
+});
+
+}catch(error){
+
+checked=false;
+
+result.className="feedback bad";
+
+result.innerHTML=`
+<h3>Erreur pendant la correction</h3>
+<p>${escapeHtml(error.message)}</p>
+`;
+
+console.error(error);
+
+}
+
+}
+
+function escapeHtml(s){
+
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+
+}
+
+/* EVENEMENTS GENERAUX */
+
+document.querySelectorAll(".tabs button").forEach(b=>{
+
+b.addEventListener("click",()=>{
+
+document.querySelectorAll(".tabs button").forEach(x=>
+x.classList.remove("active")
+);
+
+b.classList.add("active");
+
+kind=b.dataset.kind;
+
+make();
+
+});
+
+});
+
+$("#newSet").addEventListener("click",make);
+
+$("#difficulty").addEventListener("change",make);
+
+$("#count").addEventListener("change",make);
+
+/* DEMARRAGE */
+
+render();
+
+</script>
 </body>
 </html>
