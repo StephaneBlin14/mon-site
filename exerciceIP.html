@@ -1,386 +1,149 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calculateur IPv4</title>
-
+<title>Calcul réseau IPv4 complet</title>
 <style>
-*{box-sizing:border-box}
-
-body{
-    margin:0;
-    padding:25px 15px;
-    background:#edf2f8;
-    font-family:Arial,sans-serif;
-    color:#1b2b43;
-}
-
-.container{
-    max-width:850px;
-    margin:auto;
-    background:white;
-    padding:25px;
-    border-radius:15px;
-    box-shadow:0 5px 25px #00000012;
-}
-
-header{
-    background:linear-gradient(120deg,#15345c,#2874c8);
-    color:white;
-    padding:30px 20px;
-    border-radius:12px;
-    margin-bottom:25px;
-}
-
-h1{margin:0 0 8px}
-header p{margin:0;color:#e3edff}
-
-h2{
-    font-size:20px;
-    margin-top:25px;
-    color:#2459a6;
-}
-
-label{
-    display:block;
-    font-weight:bold;
-    margin:15px 0 6px;
-}
-
-input{
-    width:100%;
-    padding:13px;
-    border:1px solid #bdc9d8;
-    border-radius:8px;
-    font-size:16px;
-}
-
-input:focus{
-    outline:2px solid #2874c8;
-}
-
-button{
-    padding:13px 20px;
-    border:0;
-    border-radius:8px;
-    background:#2466b5;
-    color:white;
-    font-size:16px;
-    font-weight:bold;
-    cursor:pointer;
-    margin-top:15px;
-}
-
-button:hover{background:#174d91}
-
-.result{
-    margin-top:25px;
-    display:none;
-}
-
-.card{
-    background:#f5f8fc;
-    border:1px solid #dce5f0;
-    border-radius:10px;
-    padding:17px;
-    margin:12px 0;
-}
-
-.line{
-    display:flex;
-    justify-content:space-between;
-    gap:15px;
-    padding:10px 0;
-    border-bottom:1px solid #dce5f0;
-    flex-wrap:wrap;
-}
-
-.line:last-child{border:0}
-
-.line strong{color:#17643e}
-
-.error{
-    display:none;
-    background:#fff0ef;
-    color:#a52c2c;
-    padding:13px;
-    border-radius:8px;
-    margin-top:15px;
-}
-
-.success{
-    background:#e9f7ef;
-    padding:15px;
-    border-radius:9px;
-    color:#17643e;
-}
-
-.method{
-    line-height:1.8;
-}
-
-@media(max-width:550px){
-    .container{padding:16px}
-    .line{flex-direction:column;gap:4px}
-}
+    body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+        background: #f3f3f3;
+    }
+    .box {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        max-width: 600px;
+        margin: auto;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    input, button {
+        width: 100%;
+        padding: 10px;
+        margin-top: 10px;
+        font-size: 16px;
+    }
+    button {
+        background: #0078ff;
+        color: white;
+        cursor: pointer;
+        border: none;
+        border-radius: 5px;
+    }
+    button:hover {
+        background: #005fcc;
+    }
+    #result {
+        margin-top: 20px;
+        font-size: 16px;
+    }
+    b { color: #1a7f00; }
 </style>
 </head>
-
 <body>
 
-<div class="container">
+<div class="box">
+    <h2>Calcul complet d'un réseau IPv4</h2>
 
-<header>
-<h1>Calculateur réseau IPv4</h1>
-<p>Analyse complète d'une adresse IP et de son masque de sous-réseau.</p>
-</header>
+    <label>Adresse IP :</label>
+    <input type="text" id="ip" placeholder="Ex : 192.168.1.10">
 
-<h2>Paramètres du réseau</h2>
+    <label>Masque de sous-réseau :</label>
+    <input type="text" id="mask" placeholder="Ex : 255.255.255.0 ou /24">
 
-<label for="ip">Adresse IP</label>
-<input id="ip" type="text" value="192.168.1.10"
-placeholder="Exemple : 192.168.1.10">
+    <button onclick="calculerReseau()">Calculer</button>
 
-<label for="mask">Masque de sous-réseau</label>
-<input id="mask" type="text" value="255.255.255.0"
-placeholder="Exemple : 255.255.255.0 ou /24">
-
-<button type="button" id="calculate">Calculer le réseau</button>
-
-<div id="error" class="error"></div>
-
-<div id="result" class="result">
-
-<div class="success">
-<strong>Calcul effectué avec succès !</strong>
-</div>
-
-<h2>Informations générales</h2>
-
-<div class="card">
-<div class="line"><span>Adresse IP</span><strong id="r_ip"></strong></div>
-<div class="line"><span>Masque</span><strong id="r_mask"></strong></div>
-<div class="line"><span>Préfixe CIDR</span><strong id="r_prefix"></strong></div>
-<div class="line"><span>Adresse réseau</span><strong id="r_network"></strong></div>
-<div class="line"><span>Broadcast</span><strong id="r_broadcast"></strong></div>
-<div class="line"><span>Wildcard</span><strong id="r_wildcard"></strong></div>
-</div>
-
-<h2>Plage des adresses IP</h2>
-
-<div class="card">
-<div class="line"><span>Première adresse utilisable</span><strong id="r_first"></strong></div>
-<div class="line"><span>Dernière adresse utilisable</span><strong id="r_last"></strong></div>
-<div class="line"><span>Nombre total d'adresses</span><strong id="r_total"></strong></div>
-<div class="line"><span>Nombre d'adresses utilisables</span><strong id="r_hosts"></strong></div>
-</div>
-
-<h2>Représentation binaire</h2>
-
-<div class="card">
-<p><strong>Adresse IP :</strong></p>
-<p id="r_binip" style="overflow-wrap:anywhere"></p>
-
-<p><strong>Masque :</strong></p>
-<p id="r_binmask" style="overflow-wrap:anywhere"></p>
-
-<p><strong>Adresse réseau :</strong></p>
-<p id="r_binnetwork" style="overflow-wrap:anywhere"></p>
-</div>
-
-<h2>Explication du calcul</h2>
-
-<div class="card method" id="r_method"></div>
-
-</div>
+    <div id="result"></div>
 </div>
 
 <script>
-(function(){
+function ipToBin(ip) {
+    return ip.split('.').map(octet =>
+        ("00000000" + parseInt(octet).toString(2)).slice(-8)
+    ).join('');
+}
 
-const $ = id => document.getElementById(id);
+function binToIp(bin) {
+    let ip = [];
+    for (let i = 0; i < 32; i += 8) {
+        ip.push(parseInt(bin.slice(i, i + 8), 2));
+    }
+    return ip.join('.');
+}
 
-function parseIP(value){
+function prefixToMask(prefix) {
+    let bits = "1".repeat(prefix) + "0".repeat(32 - prefix);
+    return binToIp(bits);
+}
 
-    const parts = value.trim().split(".");
+function binIncrement(bin) {
+    return (BigInt("0b" + bin) + 1n).toString(2).padStart(32, "0");
+}
 
-    if(parts.length !== 4)
-        throw new Error("L'adresse IP doit contenir 4 octets.");
+function binDecrement(bin) {
+    return (BigInt("0b" + bin) - 1n).toString(2).padStart(32, "0");
+}
 
-    for(const part of parts){
+function calculerReseau() {
+    let ip = document.getElementById("ip").value.trim();
+    let mask = document.getElementById("mask").value.trim();
+    let resultDiv = document.getElementById("result");
 
-        if(!/^\d{1,3}$/.test(part))
-            throw new Error("Adresse IP incorrecte.");
-
-        const n = Number(part);
-
-        if(n < 0 || n > 255)
-            throw new Error("Chaque octet doit être compris entre 0 et 255.");
+    // Si masque sous forme /XX
+    if (mask.startsWith("/")) {
+        let prefix = parseInt(mask.slice(1));
+        if (prefix < 0 || prefix > 32) {
+            resultDiv.innerHTML = "Préfixe invalide.";
+            return;
+        }
+        mask = prefixToMask(prefix);
     }
 
-    return parts.reduce((n,p) => n * 256 + Number(p),0);
-}
-
-function toIP(n){
-
-    return [
-        Math.floor(n / 16777216) % 256,
-        Math.floor(n / 65536) % 256,
-        Math.floor(n / 256) % 256,
-        n % 256
-    ].join(".");
-}
-
-function toBinary(n){
-
-    return [
-        Math.floor(n / 16777216) % 256,
-        Math.floor(n / 65536) % 256,
-        Math.floor(n / 256) % 256,
-        n % 256
-    ].map(x=>x.toString(2).padStart(8,"0")).join(" . ");
-}
-
-function getMask(prefix){
-
-    if(prefix === 0) return 0;
-
-    return (0xffffffff << (32-prefix)) >>> 0;
-}
-
-function getPrefix(mask){
-
-    const binary = toBinary(mask).replaceAll(" ","").replaceAll(".","");
-
-    if(!/^1*0*$/.test(binary))
-        throw new Error("Le masque est invalide : les bits à 1 doivent être continus.");
-
-    return (binary.match(/1/g)||[]).length;
-}
-
-function show(id,value){
-    $(id).textContent = value;
-}
-
-function calculate(){
-
-    try{
-
-        $("error").style.display = "none";
-
-        const ipText = $("ip").value.trim();
-        const maskText = $("mask").value.trim();
-
-        if(!ipText || !maskText)
-            throw new Error("Veuillez remplir les deux champs.");
-
-        const address = parseIP(ipText);
-
-        let mask,prefix;
-
-        if(/^\/\d+$/.test(maskText)){
-
-            prefix = Number(maskText.substring(1));
-
-            if(prefix < 0 || prefix > 32)
-                throw new Error("Le préfixe doit être entre /0 et /32.");
-
-            mask = getMask(prefix);
-
-        }else{
-
-            if(maskText.startsWith("/"))
-                throw new Error("Format de préfixe incorrect.");
-
-            mask = parseIP(maskText);
-            prefix = getPrefix(mask);
-        }
-
-        const wildcard = (~mask) >>> 0;
-
-        const network = Math.floor(address / (2 ** (32-prefix))) *
-                        (2 ** (32-prefix));
-
-        const broadcast = network + wildcard;
-
-        const total = 2 ** (32-prefix);
-
-        let hosts,first,last;
-
-        if(prefix <= 30){
-
-            hosts = total - 2;
-            first = toIP(network + 1);
-            last = toIP(broadcast - 1);
-
-        }else if(prefix === 31){
-
-            hosts = 2;
-            first = toIP(network);
-            last = toIP(broadcast);
-
-        }else{
-
-            hosts = 1;
-            first = toIP(network);
-            last = toIP(network);
-        }
-
-        show("r_ip",ipText);
-        show("r_mask",toIP(mask));
-        show("r_prefix","/"+prefix);
-        show("r_network",toIP(network));
-        show("r_broadcast",toIP(broadcast));
-        show("r_wildcard",toIP(wildcard));
-
-        show("r_first",first);
-        show("r_last",last);
-        show("r_total",total.toLocaleString("fr-FR"));
-        show("r_hosts",hosts.toLocaleString("fr-FR"));
-
-        show("r_binip",toBinary(address));
-        show("r_binmask",toBinary(mask));
-        show("r_binnetwork",toBinary(network));
-
-        $("r_method").innerHTML =
-            "<p>1. Le masque possède <strong>"+prefix+
-            " bits réseau</strong>.</p>"+
-            "<p>2. L'adresse réseau est obtenue par un ET logique entre l'IP et le masque : <strong>"+
-            toIP(network)+"</strong>.</p>"+
-            "<p>3. Le broadcast est obtenu en mettant les bits hôtes à 1 : <strong>"+
-            toIP(broadcast)+"</strong>.</p>"+
-            "<p>4. Il reste <strong>"+(32-prefix)+
-            " bits</strong> pour les adresses hôtes.</p>"+
-            "<p>5. Le nombre total d'adresses est <strong>2<sup>"+
-            (32-prefix)+"</sup> = "+total+"</strong>.</p>"+
-            "<p>Nombre utilisable : <strong>"+hosts+"</strong>.</p>";
-
-        $("result").style.display = "block";
-
-    }catch(error){
-
-        $("result").style.display = "none";
-        $("error").textContent = error.message;
-        $("error").style.display = "block";
-
+    let ipParts = ip.split('.');
+    let maskParts = mask.split('.');
+    if (ipParts.length !== 4 || maskParts.length !== 4) {
+        resultDiv.innerHTML = "Format IP ou masque incorrect.";
+        return;
     }
+
+    let ipBin = ipToBin(ip);
+    let maskBin = ipToBin(mask);
+
+    // Calcul réseau (AND)
+    let netBin = "";
+    for (let i = 0; i < 32; i++) {
+        netBin += (ipBin[i] === "1" && maskBin[i] === "1") ? "1" : "0";
+    }
+
+    // Adresse de broadcast (réseau + inverse masque)
+    let wildcardBin = maskBin.split('').map(bit => bit === "1" ? "0" : "1").join('');
+    let broadcastBin = "";
+    for (let i = 0; i < 32; i++) {
+        broadcastBin += (netBin[i] === "1" || wildcardBin[i] === "1") ? "1" : "0";
+    }
+
+    let network = binToIp(netBin);
+    let broadcast = binToIp(broadcastBin);
+
+    // Calcul nombre d’adresses
+    let prefixLength = maskBin.split("1").length - 1;
+    let totalAddresses = 2 ** (32 - prefixLength);
+
+    let usableAddresses = totalAddresses > 2 ? totalAddresses - 2 : 0;
+
+    // Adresses utilisables
+    let firstUsable = usableAddresses > 0 ? binToIp(binIncrement(netBin)) : "N/A";
+    let lastUsable = usableAddresses > 0 ? binToIp(binDecrement(broadcastBin)) : "N/A";
+
+    resultDiv.innerHTML = `
+        <p><b>Adresse réseau :</b> ${network}</p>
+        <p><b>Adresse broadcast :</b> ${broadcast}</p>
+        <p><b>Nombre total d'adresses :</b> ${totalAddresses}</p>
+        <p><b>Adresses utilisables :</b> ${usableAddresses}</p>
+        <p><b>Première adresse utilisable :</b> ${firstUsable}</p>
+        <p><b>Dernière adresse utilisable :</b> ${lastUsable}</p>
+    `;
 }
-
-$("calculate").addEventListener("click",calculate);
-
-$("ip").addEventListener("keydown",e=>{
-    if(e.key==="Enter") calculate();
-});
-
-$("mask").addEventListener("keydown",e=>{
-    if(e.key==="Enter") calculate();
-});
-
-calculate();
-
-})();
 </script>
 
 </body>
